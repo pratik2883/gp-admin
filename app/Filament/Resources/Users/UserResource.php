@@ -58,6 +58,8 @@ class UserResource extends Resource
                         'admin' => 'Admin',
                     ])
                     ->default('gp')
+                    ->disabled(fn (?User $record): bool => $record !== null && ($record->is_super_admin || (int) $record->id === (int) auth()->id()))
+                    ->dehydrated(fn (?User $record): bool => $record === null || (! $record->is_super_admin && (int) $record->id !== (int) auth()->id()))
                     ->required(),
                 Select::make('status')
                     ->options(['active' => 'Active', 'blocked' => 'Blocked'])
@@ -158,10 +160,12 @@ class UserResource extends Resource
             ->filters([
                 //
             ])
+            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => ! $record->isProtectedAdmin())
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->visible(fn (User $record): bool => ! $record->isProtectedAdmin()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

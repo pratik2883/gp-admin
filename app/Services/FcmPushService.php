@@ -66,7 +66,15 @@ class FcmPushService
                         'priority' => 'high',
                         'notification' => [
                             'icon' => 'ic_stat_notification',
-                            'channel_id' => 'gp_high_importance_channel',
+                            'channel_id' => 'gp_high_importance_channel_v2',
+                            'sound' => 'happy_bells',
+                        ],
+                    ],
+                    'apns' => [
+                        'payload' => [
+                            'aps' => [
+                                'sound' => 'happy_bells.wav',
+                            ],
                         ],
                     ],
                 ]),

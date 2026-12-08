@@ -150,17 +150,9 @@ class AuthController extends Controller
 
         $user = $this->findUserByPhone($phone);
         if (! $user) {
-            $user = new User;
-            $user->mobile = $phone;
-            $user->name = $name ?: 'User';
-            $user->email = $email ?: ($phone.'@example.test');
-            $user->role = $roleHint ?: 'gp';
-            $user->role_subtype = $roleHint === 'specialist' ? 'specialist' : null;
-            $user->status = 'active';
-            $user->password = Hash::make(str()->random(24));
-            $user->terms_accepted_at = $request->boolean('terms_accepted') ? now() : now();
-            $user->notification_consent_granted_at = now();
-            $user->save();
+            return response()->json([
+                'message' => 'Mobile number is not registered. Please register first.',
+            ], 422);
         }
 
         if (($user->status ?? 'active') !== 'active') {
@@ -220,20 +212,7 @@ class AuthController extends Controller
 
     private function findUserByPhone(string $phone): ?User
     {
-        $user = User::query()->where('mobile', $phone)->first();
-        if ($user) {
-            return $user;
-        }
-
-        if (str_starts_with($phone, '+91') && strlen($phone) >= 13) {
-            $last10 = substr($phone, -10);
-            $user = User::query()->where('mobile', $last10)->first();
-            if ($user) {
-                return $user;
-            }
-        }
-
-        return null;
+        return OtpAuthController::findUserByPhone($phone);
     }
 
     // POST /api/auth/register

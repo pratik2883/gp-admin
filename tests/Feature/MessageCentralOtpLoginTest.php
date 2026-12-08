@@ -61,9 +61,29 @@ class MessageCentralOtpLoginTest extends TestCase
         });
     }
 
-    public function test_send_login_otp_returns_verification_id(): void
+    public function test_send_login_otp_rejects_unregistered_mobile(): void
     {
         $this->fakeMessageCentral();
+
+        $this->postJson('/api/auth/send-otp', ['mobile' => '9892711228'])
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Mobile number is not registered. Please register first.',
+            ]);
+    }
+
+    public function test_send_login_otp_returns_verification_id_for_registered_user(): void
+    {
+        $this->fakeMessageCentral();
+
+        User::create([
+            'name' => 'Registered GP',
+            'email' => 'gp@example.test',
+            'mobile' => '9892711228',
+            'role' => 'gp',
+            'status' => 'active',
+            'password' => bcrypt('secret123'),
+        ]);
 
         $this->postJson('/api/auth/send-otp', ['mobile' => '9892711228'])
             ->assertOk()
@@ -73,9 +93,18 @@ class MessageCentralOtpLoginTest extends TestCase
             ]);
     }
 
-    public function test_login_with_otp_message_central_creates_gp_and_returns_token(): void
+    public function test_login_with_otp_message_central_logs_in_registered_gp_and_returns_token(): void
     {
         $this->fakeMessageCentral();
+
+        $user = User::create([
+            'name' => 'Registered GP',
+            'email' => 'gp2@example.test',
+            'mobile' => '9892711228',
+            'role' => 'gp',
+            'status' => 'active',
+            'password' => bcrypt('secret123'),
+        ]);
 
         $this->postJson('/api/auth/send-otp', ['mobile' => '9892711228'])->assertOk();
 
@@ -89,10 +118,32 @@ class MessageCentralOtpLoginTest extends TestCase
 
         $res->assertJsonStructure(['message', 'token', 'token_type', 'user' => ['id', 'role']]);
         $this->assertSame('gp', $res->json('user.role'));
-
-        $user = User::where('mobile', '919892711228')->first();
-        $this->assertNotNull($user);
+        $this->assertSame($user->id, $res->json('user.id'));
         $this->assertSame('pending', $user->gp()->value('status'));
+    }
+
+    public function test_login_with_otp_rejects_unregistered_user(): void
+    {
+        $this->fakeMessageCentral();
+
+        $canonical = '919892711228';
+        cache()->put('login_otp_'.$canonical, [
+            'mode' => 'messagecentral',
+            'verification_id' => 'vc-test-123',
+        ], now()->addMinutes(5));
+
+        $this->postJson('/api/auth/login-with-otp', [
+            'mobile' => '9892711228',
+            'verification_id' => 'vc-test-123',
+            'otp_code' => '1234',
+            'role_hint' => 'gp',
+            'terms_accepted' => true,
+        ])->assertStatus(422)
+            ->assertJson([
+                'message' => 'Mobile number is not registered. Please register first.',
+            ]);
+
+        $this->assertNull(User::where('mobile', $canonical)->first());
     }
 
     public function test_login_with_otp_keeps_existing_role_subtype(): void
@@ -126,6 +177,15 @@ class MessageCentralOtpLoginTest extends TestCase
     public function test_login_with_otp_rejects_wrong_code(): void
     {
         $this->fakeMessageCentral('vc-test-123', 'FAILED');
+
+        User::create([
+            'name' => 'Registered GP',
+            'email' => 'gp3@example.test',
+            'mobile' => '9892711228',
+            'role' => 'gp',
+            'status' => 'active',
+            'password' => bcrypt('secret123'),
+        ]);
 
         $this->postJson('/api/auth/send-otp', ['mobile' => '9892711228'])->assertOk();
 

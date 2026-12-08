@@ -15,6 +15,7 @@ _$ReferralListResponseImpl _$$ReferralListResponseImplFromJson(
       current_page: (json['current_page'] as num?)?.toInt(),
       last_page: (json['last_page'] as num?)?.toInt(),
       total: (json['total'] as num?)?.toInt(),
+      conversion_rate: (json['conversion_rate'] as num?)?.toDouble(),
     );
 
 Map<String, dynamic> _$$ReferralListResponseImplToJson(
@@ -24,4 +25,5 @@ Map<String, dynamic> _$$ReferralListResponseImplToJson(
       'current_page': instance.current_page,
       'last_page': instance.last_page,
       'total': instance.total,
+      'conversion_rate': instance.conversion_rate,
     };

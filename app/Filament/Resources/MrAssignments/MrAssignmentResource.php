@@ -24,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 /**
  * Assigning work to a field officer. A target is either an existing doctor,
@@ -70,6 +71,14 @@ class MrAssignmentResource extends Resource
 
     /** Fields the form shows but the model does not store. */
     private const FORM_ONLY = ['mr_id', 'target_mode', 'doctor_user_id', 'hospital_id'];
+
+    /** An open assignment whose due date has already passed. */
+    public static function isOverdue(MrAssignment $record): bool
+    {
+        return $record->due_date !== null
+            && $record->due_date->isPast()
+            && ! in_array($record->status, ['done', 'cancelled'], true);
+    }
 
     public static function payload(array $data, ?int $assignedBy = null): array
     {
@@ -243,9 +252,11 @@ class MrAssignmentResource extends Resource
                     ->state(fn (MrAssignment $record): string => $record->targetName()),
                 TextColumn::make('purpose')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->toggleable(),
                 TextColumn::make('priority')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->color(fn (string $state): string => match ($state) {
                         'high' => 'danger',
                         'low' => 'gray',
@@ -253,6 +264,7 @@ class MrAssignmentResource extends Resource
                     }),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->color(fn (string $state): string => match ($state) {
                         'done' => 'success',
                         'in_progress' => 'info',
@@ -263,7 +275,10 @@ class MrAssignmentResource extends Resource
                     ->label('Due')
                     ->date('d M Y')
                     ->placeholder('—')
-                    ->sortable(),
+                    ->sortable()
+                    ->color(fn (MrAssignment $record): ?string => static::isOverdue($record) ? 'danger' : null)
+                    ->weight(fn (MrAssignment $record): ?string => static::isOverdue($record) ? 'bold' : null)
+                    ->tooltip(fn (MrAssignment $record): ?string => static::isOverdue($record) ? 'Overdue' : null),
                 TextColumn::make('assigner.name')
                     ->label('Assigned by')
                     ->placeholder('—')
@@ -292,6 +307,8 @@ class MrAssignmentResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit')
                     ->using(function (MrAssignment $record, array $data): MrAssignment {
                         $record->update(static::payload($data));
                         $record->refresh();
@@ -303,7 +320,9 @@ class MrAssignmentResource extends Resource
 
                         return $record;
                     }),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete'),
             ]);
     }
 

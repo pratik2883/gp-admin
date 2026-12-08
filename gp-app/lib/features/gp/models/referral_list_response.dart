@@ -11,6 +11,7 @@ class ReferralListResponse with _$ReferralListResponse {
     int? current_page,
     int? last_page,
     int? total,
+    double? conversion_rate,
   }) = _ReferralListResponse;
 
   factory ReferralListResponse.fromJson(Map<String, dynamic> json) => _$ReferralListResponseFromJson(json);

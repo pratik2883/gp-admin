@@ -22,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Leave requests used to disappear into the database: `approved_by` existed but
@@ -133,10 +134,11 @@ class MrLeaveResource extends Resource
                     ->state(fn (MrLeave $record): string => (string) ($record->start_date->diffInDays($record->end_date) + 1)),
                 TextColumn::make('reason')
                     ->label('Reason')
-                    ->limit(50)
-                    ->wrap(),
+                    ->limit(30)
+                    ->tooltip(fn (MrLeave $record): string => (string) $record->reason),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->color(fn (string $state): string => match ($state) {
                         'approved' => 'success',
                         'rejected' => 'danger',
@@ -145,7 +147,7 @@ class MrLeaveResource extends Resource
                 TextColumn::make('approver.name')
                     ->label('Actioned by')
                     ->placeholder('-')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('mr_user_id')
@@ -165,6 +167,8 @@ class MrLeaveResource extends Resource
                 Action::make('approve')
                     ->label('Approve')
                     ->icon('heroicon-o-check-circle')
+                    ->iconButton()
+                    ->tooltip('Approve')
                     ->color('success')
                     ->requiresConfirmation()
                     ->visible(fn (MrLeave $record): bool => $record->status !== 'approved')
@@ -182,6 +186,8 @@ class MrLeaveResource extends Resource
                 Action::make('reject')
                     ->label('Reject')
                     ->icon('heroicon-o-x-circle')
+                    ->iconButton()
+                    ->tooltip('Reject')
                     ->color('danger')
                     ->requiresConfirmation()
                     ->visible(fn (MrLeave $record): bool => $record->status !== 'rejected')
@@ -196,9 +202,15 @@ class MrLeaveResource extends Resource
                             ->warning()
                             ->send();
                     }),
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ViewAction::make()
+                    ->iconButton()
+                    ->tooltip('View'),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete'),
             ]);
     }
 

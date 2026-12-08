@@ -112,6 +112,7 @@ class GpRepository {
       map['current_page'] = meta['current_page'] ?? map['current_page'];
       map['last_page'] = meta['last_page'] ?? map['last_page'];
       map['total'] = meta['total'] ?? map['total'];
+      map['conversion_rate'] = meta['conversion_rate'] ?? map['conversion_rate'];
     }
     return ReferralListResponse.fromJson(map);
   }

@@ -185,7 +185,7 @@ class OtpAuthController extends Controller
         ]);
     }
 
-    // POST /api/auth/send-otp — send OTP for login (mobile only, no name/password)
+    // POST /api/auth/send-otp — send OTP for login (registered users only)
     public function sendLoginOtp(Request $request)
     {
         $request->validate([
@@ -193,6 +193,19 @@ class OtpAuthController extends Controller
         ]);
 
         $mobile = $this->canonicalize((string) $request->mobile);
+        $user = self::findUserByPhone($mobile);
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'Mobile number is not registered. Please register first.',
+            ], 422);
+        }
+
+        if (($user->status ?? 'active') !== 'active') {
+            return response()->json([
+                'message' => 'Account is not active.',
+            ], 403);
+        }
 
         $smsService = app(MessageCentralSmsService::class);
 
@@ -269,6 +282,39 @@ class OtpAuthController extends Controller
         }
 
         return $digits;
+    }
+
+    /**
+     * Match a registered user regardless of whether `users.mobile` was stored
+     * as 10 digits, `91...`, `+91...`, or `0...`.
+     */
+    public static function findUserByPhone(string $phone): ?User
+    {
+        $raw = trim($phone);
+        $digits = preg_replace('/[^\d]/', '', $raw) ?? '';
+        $canonical = self::canonicalize($raw);
+
+        $candidates = [$raw, $digits, $canonical];
+
+        if (strlen($canonical) === 12 && str_starts_with($canonical, '91')) {
+            $last10 = substr($canonical, -10);
+            $candidates[] = $last10;
+            $candidates[] = '+'.$canonical;
+            $candidates[] = '0'.$last10;
+        } elseif ($digits !== '') {
+            $candidates[] = '+'.$digits;
+        }
+
+        $candidates = array_values(array_unique(array_filter(
+            $candidates,
+            fn ($v) => is_string($v) && $v !== '',
+        )));
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        return User::query()->whereIn('mobile', $candidates)->first();
     }
 
     private function localNumber(string $phone): string

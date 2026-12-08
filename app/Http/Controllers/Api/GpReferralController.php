@@ -379,10 +379,13 @@ class GpReferralController extends Controller
                 });
             }
 
+            $closedCount = (clone $query)->where('status', 'closed')->count();
+
             $perPage = (int) $request->query('per_page', 20);
             $perPage = max(1, min(100, $perPage));
 
             $p = $query->orderByDesc('created_at')->paginate($perPage);
+            $conversionRate = $p->total() > 0 ? round(($closedCount / $p->total()) * 100, 1) : 0.0;
             $items = $p->getCollection()
                 ->map(function (DiagnosticReferral $r) {
                     return [
@@ -415,6 +418,8 @@ class GpReferralController extends Controller
                     'current_page' => $p->currentPage(),
                     'last_page' => $p->lastPage(),
                     'total' => $p->total(),
+                    'closed_count' => $closedCount,
+                    'conversion_rate' => $conversionRate,
                 ],
             ]);
         }
@@ -459,12 +464,20 @@ class GpReferralController extends Controller
             });
         }
 
+        $closedCount = (clone $query)->where('status', 'closed')->count();
+
         $perPage = (int) $request->query('per_page', 20);
         $perPage = max(1, min(100, $perPage));
 
         $referrals = $query->orderByDesc('created_at')->paginate($perPage);
+        $conversionRate = $referrals->total() > 0 ? round(($closedCount / $referrals->total()) * 100, 1) : 0.0;
 
-        return ReferralResource::collection($referrals);
+        return ReferralResource::collection($referrals)->additional([
+            'meta' => [
+                'closed_count' => $closedCount,
+                'conversion_rate' => $conversionRate,
+            ],
+        ]);
     }
 
     /**

@@ -21,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Actions\ViewAction;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Field attendance: who checked in, when, from where, and with which selfie.
@@ -155,6 +156,7 @@ class MrAttendanceResource extends Resource
                     ->state(fn (MrAttendance $record): string => static::duration($record)),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->color(fn (string $state): string => match ($state) {
                         'present' => 'success',
                         'half_day' => 'warning',
@@ -194,10 +196,15 @@ class MrAttendanceResource extends Resource
             ])
             ->defaultSort('date', 'desc')
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->iconButton()
+                    ->tooltip('View'),
                 EditAction::make()
-                    ->label('Adjust'),
-                \Filament\Actions\DeleteAction::make(),
+                    ->iconButton()
+                    ->tooltip('Adjust'),
+                \Filament\Actions\DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete'),
             ]);
     }
 

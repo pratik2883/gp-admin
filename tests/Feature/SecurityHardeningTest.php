@@ -201,6 +201,7 @@ class SecurityHardeningTest extends TestCase
     public function test_debug_otp_is_not_returned_when_debug_is_off(): void
     {
         config(['app.debug' => false]);
+        $this->makeUser(['mobile' => '9876500001']);
 
         $response = $this->postJson('/api/auth/send-otp', ['mobile' => '9876500001'])
             ->assertOk();
@@ -361,5 +362,32 @@ class SecurityHardeningTest extends TestCase
         }
 
         $store->refresh();
+    }
+
+    public function test_admin_users_are_protected_from_deletion_and_last_admin_demotion(): void
+    {
+        $admin = $this->makeUser([
+            'role' => 'admin',
+            'mobile' => '9999900001',
+            'email' => 'protected-admin@example.test',
+        ]);
+        $gp = $this->makeUser([
+            'role' => 'gp',
+            'mobile' => '9999900002',
+            'email' => 'deletable-gp@example.test',
+        ]);
+
+        // Admin cannot be deleted
+        $this->assertFalse($admin->delete());
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
+
+        // Last admin cannot be demoted away from admin role
+        $admin->role = 'gp';
+        $admin->save();
+        $this->assertSame('admin', $admin->fresh()->role);
+
+        // Non-admin user can still be deleted normally
+        $this->assertTrue($gp->delete());
+        $this->assertDatabaseMissing('users', ['id' => $gp->id]);
     }
 }

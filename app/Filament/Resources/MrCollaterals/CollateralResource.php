@@ -19,6 +19,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Str;
 
 /**
  * The sales kit the MR app shows in the field: brochures, videos and links.
@@ -93,12 +94,22 @@ class CollateralResource extends Resource
             ->columns([
                 TextColumn::make('title')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->wrap(),
                 TextColumn::make('category')
-                    ->badge(),
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state)),
                 TextColumn::make('file_type')
                     ->label('Type')
-                    ->badge(),
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state)),
+                TextColumn::make('file_url')
+                    ->label('File')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->state(fn (): string => 'Open')
+                    ->url(fn (Collateral $record): string => (string) $record->file_url)
+                    ->openUrlInNewTab()
+                    ->color('primary'),
                 IconColumn::make('is_active')
                     ->label('Live')
                     ->boolean(),
@@ -122,8 +133,12 @@ class CollateralResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Edit'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete'),
             ]);
     }
 

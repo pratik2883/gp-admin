@@ -44,14 +44,16 @@ class ReferralListController extends StateNotifier<ReferralListState> {
       );
       if (requestId != _requestId) return; // superseded
       final hasMore = (res.current_page ?? 1) < (res.last_page ?? 1);
+      final totalSubmitted = res.total ?? 0;
+      final conversionRate = res.conversion_rate ?? _fallbackConversionRate(res.data, totalSubmitted);
       state = state.copyWith(
         refreshing: false,
         loading: false,
         items: res.data,
         hasMore: hasMore,
         page: 1,
-        totalSubmitted: res.total ?? 0,
-        conversionRate: 0.0,
+        totalSubmitted: totalSubmitted,
+        conversionRate: conversionRate,
       );
     } on DioException catch (e) {
       if (requestId != _requestId || CancelToken.isCancel(e)) return;
@@ -93,6 +95,13 @@ class ReferralListController extends StateNotifier<ReferralListState> {
       if (requestId != _requestId) return;
       state = state.copyWith(loading: false, error: 'Failed to load more');
     }
+  }
+
+  double _fallbackConversionRate(List<dynamic> items, int totalSubmitted) {
+    final total = totalSubmitted > 0 ? totalSubmitted : items.length;
+    if (total <= 0) return 0.0;
+    final closed = items.where((item) => (item.status as String?)?.toLowerCase() == 'closed').length;
+    return (closed / total) * 100.0;
   }
 
   @override

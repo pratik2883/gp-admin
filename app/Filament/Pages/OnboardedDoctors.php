@@ -68,6 +68,9 @@ class OnboardedDoctors extends Page
 
         $rows = collect();
 
+        // One lookup for every MR name instead of a query per row.
+        $mrNames = User::where('role', 'mr')->pluck('name', 'id');
+
         if (! $type || $type === 'gp') {
             $rows = $rows->merge(
                 Gp::with('user')
@@ -87,7 +90,7 @@ class OnboardedDoctors extends Page
                         'city' => $g->city,
                         'mobile' => $g->user?->mobile,
                         'mr_id' => $g->onboarded_by_mr_id,
-                        'mr_name' => User::whereKey($g->onboarded_by_mr_id)->value('name'),
+                        'mr_name' => $mrNames[$g->onboarded_by_mr_id] ?? null,
                         'created_at' => $g->created_at,
                     ])
             );
@@ -112,7 +115,7 @@ class OnboardedDoctors extends Page
                         'city' => $s->clinic_city,
                         'mobile' => $s->user?->mobile,
                         'mr_id' => $s->onboarded_by_mr_id,
-                        'mr_name' => User::whereKey($s->onboarded_by_mr_id)->value('name'),
+                        'mr_name' => $mrNames[$s->onboarded_by_mr_id] ?? null,
                         'created_at' => $s->created_at,
                     ])
             );
@@ -138,7 +141,7 @@ class OnboardedDoctors extends Page
                         'city' => $c->micro_area,
                         'mobile' => $c->mobile_number,
                         'mr_id' => $c->onboarded_by_mr_id,
-                        'mr_name' => User::whereKey($c->onboarded_by_mr_id)->value('name'),
+                        'mr_name' => $mrNames[$c->onboarded_by_mr_id] ?? null,
                         'created_at' => $c->created_at,
                     ])
             );
@@ -164,7 +167,7 @@ class OnboardedDoctors extends Page
                         'city' => $h->city,
                         'mobile' => $h->contact_number,
                         'mr_id' => $h->onboarded_by_mr_id,
-                        'mr_name' => User::whereKey($h->onboarded_by_mr_id)->value('name'),
+                        'mr_name' => $mrNames[$h->onboarded_by_mr_id] ?? null,
                         'created_at' => $h->created_at,
                     ])
             );

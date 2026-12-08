@@ -45,10 +45,12 @@ class FCMService {
     });
 
     const channel = AndroidNotificationChannel(
-      'gp_high_importance_channel',
+      'gp_high_importance_channel_v2',
       'High Importance Notifications',
       description: 'App notifications',
       importance: Importance.max,
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound('happy_bells'),
     );
     await _localNotificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -67,16 +69,19 @@ class FCMService {
           notification.body,
           const NotificationDetails(
             android: AndroidNotificationDetails(
-              'gp_high_importance_channel',
+              'gp_high_importance_channel_v2',
               'High Importance Notifications',
               icon: 'ic_stat_notification',
               importance: Importance.max,
               priority: Priority.high,
+              playSound: true,
+              sound: RawResourceAndroidNotificationSound('happy_bells'),
             ),
             iOS: DarwinNotificationDetails(
               presentAlert: true,
               presentBadge: true,
               presentSound: true,
+              sound: 'happy_bells.wav',
             ),
           ),
           payload: jsonEncode(message.data),

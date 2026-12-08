@@ -317,22 +317,24 @@ Route::get('/payments/ccavenue/status/{transactionUuid}', function (string $tran
 })->name('payments.ccavenue.status');
 
 Route::get('/', function () use ($stripLovable) {
+    // Non-admin visitors see the landing page; admins are redirected below
     $user = auth()->user();
-    if ($user && ($user->role ?? null) === 'admin') {
-        return redirect()->route('filament.admin.pages.dashboard');
+
+    if (! $user || ($user->role ?? null) !== 'admin') {
+        // Regular visitor — show landing page regardless of login
+        $landingPath = base_path('pages/landing-page.md');
+        if (is_file($landingPath)) {
+            $html = $stripLovable(file_get_contents($landingPath) ?: '');
+
+            return response()->make(
+                $html,
+                200,
+                ['Content-Type' => 'text/html; charset=UTF-8']
+            );
+        }
     }
 
-    $landingPath = base_path('pages/landing-page.md');
-    if (is_file($landingPath)) {
-        $html = $stripLovable(file_get_contents($landingPath) ?: '');
-
-        return response()->make(
-            $html,
-            200,
-            ['Content-Type' => 'text/html; charset=UTF-8']
-        );
-    }
-
+    // Authenticated admins or no landing page → filament dashboard
     return redirect()->route('filament.admin.pages.dashboard');
 });
 

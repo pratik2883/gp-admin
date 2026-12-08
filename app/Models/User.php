@@ -65,7 +65,24 @@ class User extends Authenticatable implements FilamentUser
 
     protected static function booted(): void
     {
+        static::deleting(function (User $user): bool {
+            return ! $user->isProtectedAdmin();
+        });
+
         static::updating(function (User $user) {
+            if ($user->isDirty('role') && $user->getOriginal('role') === 'admin') {
+                $isSelf = auth()->check() && (int) auth()->id() === (int) $user->id;
+                $isSuperAdmin = (bool) $user->getOriginal('is_super_admin');
+                $isLastAdmin = static::query()
+                    ->where('role', 'admin')
+                    ->where('id', '!=', $user->id)
+                    ->doesntExist();
+
+                if ($isSelf || $isSuperAdmin || $isLastAdmin) {
+                    $user->role = 'admin';
+                }
+            }
+
             if (! $user->isDirty('status') || $user->role !== 'gp') {
                 return;
             }
@@ -81,6 +98,13 @@ class User extends Authenticatable implements FilamentUser
                 $gp->save();
             }
         });
+    }
+
+    public function isProtectedAdmin(): bool
+    {
+        return $this->role === 'admin'
+            || (bool) $this->is_super_admin
+            || (auth()->check() && (int) auth()->id() === (int) $this->id);
     }
 
     public function canAccessPanel(Panel $panel): bool

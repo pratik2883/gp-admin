@@ -24,6 +24,7 @@ mixin _$ReferralListResponse {
   int? get current_page => throw _privateConstructorUsedError;
   int? get last_page => throw _privateConstructorUsedError;
   int? get total => throw _privateConstructorUsedError;
+  double? get conversion_rate => throw _privateConstructorUsedError;
 
   /// Serializes this ReferralListResponse to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -42,7 +43,11 @@ abstract class $ReferralListResponseCopyWith<$Res> {
       _$ReferralListResponseCopyWithImpl<$Res, ReferralListResponse>;
   @useResult
   $Res call(
-      {List<Referral> data, int? current_page, int? last_page, int? total});
+      {List<Referral> data,
+      int? current_page,
+      int? last_page,
+      int? total,
+      double? conversion_rate});
 }
 
 /// @nodoc
@@ -65,6 +70,7 @@ class _$ReferralListResponseCopyWithImpl<$Res,
     Object? current_page = freezed,
     Object? last_page = freezed,
     Object? total = freezed,
+    Object? conversion_rate = freezed,
   }) {
     return _then(_value.copyWith(
       data: null == data
@@ -83,6 +89,10 @@ class _$ReferralListResponseCopyWithImpl<$Res,
           ? _value.total
           : total // ignore: cast_nullable_to_non_nullable
               as int?,
+      conversion_rate: freezed == conversion_rate
+          ? _value.conversion_rate
+          : conversion_rate // ignore: cast_nullable_to_non_nullable
+              as double?,
     ) as $Val);
   }
 }
@@ -96,7 +106,11 @@ abstract class _$$ReferralListResponseImplCopyWith<$Res>
   @override
   @useResult
   $Res call(
-      {List<Referral> data, int? current_page, int? last_page, int? total});
+      {List<Referral> data,
+      int? current_page,
+      int? last_page,
+      int? total,
+      double? conversion_rate});
 }
 
 /// @nodoc
@@ -116,6 +130,7 @@ class __$$ReferralListResponseImplCopyWithImpl<$Res>
     Object? current_page = freezed,
     Object? last_page = freezed,
     Object? total = freezed,
+    Object? conversion_rate = freezed,
   }) {
     return _then(_$ReferralListResponseImpl(
       data: null == data
@@ -134,6 +149,10 @@ class __$$ReferralListResponseImplCopyWithImpl<$Res>
           ? _value.total
           : total // ignore: cast_nullable_to_non_nullable
               as int?,
+      conversion_rate: freezed == conversion_rate
+          ? _value.conversion_rate
+          : conversion_rate // ignore: cast_nullable_to_non_nullable
+              as double?,
     ));
   }
 }
@@ -145,7 +164,8 @@ class _$ReferralListResponseImpl implements _ReferralListResponse {
       {required final List<Referral> data,
       this.current_page,
       this.last_page,
-      this.total})
+      this.total,
+      this.conversion_rate})
       : _data = data;
 
   factory _$ReferralListResponseImpl.fromJson(Map<String, dynamic> json) =>
@@ -165,10 +185,12 @@ class _$ReferralListResponseImpl implements _ReferralListResponse {
   final int? last_page;
   @override
   final int? total;
+  @override
+  final double? conversion_rate;
 
   @override
   String toString() {
-    return 'ReferralListResponse(data: $data, current_page: $current_page, last_page: $last_page, total: $total)';
+    return 'ReferralListResponse(data: $data, current_page: $current_page, last_page: $last_page, total: $total, conversion_rate: $conversion_rate)';
   }
 
   @override
@@ -181,7 +203,9 @@ class _$ReferralListResponseImpl implements _ReferralListResponse {
                 other.current_page == current_page) &&
             (identical(other.last_page, last_page) ||
                 other.last_page == last_page) &&
-            (identical(other.total, total) || other.total == total));
+            (identical(other.total, total) || other.total == total) &&
+            (identical(other.conversion_rate, conversion_rate) ||
+                other.conversion_rate == conversion_rate));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -191,7 +215,8 @@ class _$ReferralListResponseImpl implements _ReferralListResponse {
       const DeepCollectionEquality().hash(_data),
       current_page,
       last_page,
-      total);
+      total,
+      conversion_rate);
 
   /// Create a copy of ReferralListResponse
   /// with the given fields replaced by the non-null parameter values.
@@ -216,7 +241,8 @@ abstract class _ReferralListResponse implements ReferralListResponse {
       {required final List<Referral> data,
       final int? current_page,
       final int? last_page,
-      final int? total}) = _$ReferralListResponseImpl;
+      final int? total,
+      final double? conversion_rate}) = _$ReferralListResponseImpl;
 
   factory _ReferralListResponse.fromJson(Map<String, dynamic> json) =
       _$ReferralListResponseImpl.fromJson;
@@ -229,6 +255,8 @@ abstract class _ReferralListResponse implements ReferralListResponse {
   int? get last_page;
   @override
   int? get total;
+  @override
+  double? get conversion_rate;
 
   /// Create a copy of ReferralListResponse
   /// with the given fields replaced by the non-null parameter values.

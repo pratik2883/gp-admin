@@ -26,6 +26,7 @@ use Filament\Tables\Table;
 use App\Models\Hospital;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Daily Call Report — every field visit an MR logged, with the selfie and GPS
@@ -190,6 +191,7 @@ class MrVisitResource extends Resource
                 TextColumn::make('visit_purpose')
                     ->label('Purpose')
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Str::headline((string) $state))
                     ->toggleable(),
                 ImageColumn::make('selfie_path')
                     ->label('Selfie')
@@ -199,7 +201,9 @@ class MrVisitResource extends Resource
                     ->square(),
                 TextColumn::make('latitude')
                     ->label('Geo')
-                    ->state(fn (MrVisit $record): string => $record->latitude ? 'Open map' : '—')
+                    ->icon('heroicon-o-map-pin')
+                    ->state(fn (MrVisit $record): ?string => $record->latitude ? 'Map' : null)
+                    ->placeholder('—')
                     ->url(fn (MrVisit $record): ?string => $record->latitude
                         ? 'https://www.google.com/maps?q='.$record->latitude.','.$record->longitude
                         : null)
@@ -239,9 +243,15 @@ class MrVisitResource extends Resource
             ])
             ->defaultSort('visit_date', 'desc')
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make()->label('Correct'),
-                DeleteAction::make(),
+                ViewAction::make()
+                    ->iconButton()
+                    ->tooltip('View'),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Correct'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Delete'),
             ]);
     }
 
