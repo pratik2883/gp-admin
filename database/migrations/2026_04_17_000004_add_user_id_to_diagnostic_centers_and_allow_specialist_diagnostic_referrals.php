@@ -21,6 +21,9 @@ return new class extends Migration
         });
 
         Schema::table('diagnostic_referrals', function (Blueprint $table) {
+            if (Schema::hasColumn('diagnostic_referrals', 'gp_id')) {
+                $table->unsignedBigInteger('gp_id')->nullable()->change();
+            }
             if (! Schema::hasColumn('diagnostic_referrals', 'specialist_id')) {
                 $table
                     ->foreignId('specialist_id')

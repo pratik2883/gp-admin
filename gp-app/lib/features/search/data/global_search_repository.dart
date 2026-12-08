@@ -26,7 +26,7 @@ class GlobalSearchResult {
             .toList() ??
         [];
     final countsMap = (json['counts'] as Map<String, dynamic>?)?.map(
-          (k, v) => MapEntry(k, (v as num).toInt()),
+          (k, v) => MapEntry(k, (v as num?)?.toInt() ?? 0),
         ) ??
         {};
 

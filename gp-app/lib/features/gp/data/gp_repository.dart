@@ -166,18 +166,37 @@ class GpRepository {
 
   Future<User> fetchProfile() async {
     final res = await _dio.get('/api/gp/profile');
-    final data = res.data is Map<String, dynamic> && (res.data as Map<String, dynamic>)['user'] != null
-        ? (res.data as Map<String, dynamic>)['user'] as Map<String, dynamic>
-        : res.data as Map<String, dynamic>;
-    return User.fromJson(data);
+    return _parseGpUserResponse(res.data);
   }
 
   Future<User> updateProfile(Map<String, dynamic> payload) async {
     final res = await _dio.put('/api/gp/profile', data: payload);
-    final data = res.data is Map<String, dynamic> && (res.data as Map<String, dynamic>)['user'] != null
-        ? (res.data as Map<String, dynamic>)['user'] as Map<String, dynamic>
-        : res.data as Map<String, dynamic>;
-    return User.fromJson(data);
+    return _parseGpUserResponse(res.data);
+  }
+
+  User _parseGpUserResponse(dynamic raw) {
+    final root = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
+    final userMap = root['user'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(root['user'] as Map<String, dynamic>)
+        : <String, dynamic>{};
+    final profileMap = root['profile'] is Map<String, dynamic>
+        ? root['profile'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final gpMap = root['gp'] is Map<String, dynamic>
+        ? root['gp'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
+    final merged = <String, dynamic>{
+      ...profileMap,
+      ...userMap,
+    };
+    merged['id'] = (merged['id'] as num?)?.toInt() ?? (gpMap['user_id'] as num?)?.toInt() ?? 0;
+    merged['gp_id'] = (merged['gp_id'] as num?)?.toInt() ?? (gpMap['id'] as num?)?.toInt();
+    merged['gp_status'] = merged['gp_status'] ?? gpMap['status'];
+    merged['name'] = (merged['name'] ?? '').toString();
+    merged['mobile'] = (merged['mobile'] ?? '').toString();
+    merged['role'] = (merged['role'] ?? 'gp').toString();
+    return User.fromJson(merged);
   }
 
   Future<void> changePassword({

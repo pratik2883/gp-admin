@@ -32,6 +32,10 @@ Route::get('/ping', function () {
     return response()->json(['message' => 'OK']);
 });
 
+// Client crash / non-fatal error reporting (appears in Admin Panel -> App Crash Logs)
+Route::post('/app-errors', [\App\Http\Controllers\Api\AppErrorLogController::class, 'store'])
+    ->middleware('throttle:api');
+
 // Public login alias (clean mobile login endpoint)
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:api');
 Route::post('/specialist/register', [AuthController::class, 'specialistRegister'])->middleware('throttle:api');

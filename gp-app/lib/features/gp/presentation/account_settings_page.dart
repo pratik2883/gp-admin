@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gp_app/app/providers.dart';
+import 'package:gp_app/core/http/dio_client.dart';
 import 'package:gp_app/features/auth/state/auth_state.dart';
 import 'package:gp_app/ui/styles.dart';
 import 'package:gp_app/ui/widgets/app_bar_gradient.dart';
@@ -95,7 +96,7 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
+          SnackBar(content: Text(extractApiErrorMessage(e, fallback: 'Failed to update profile'))),
         );
       }
     } finally {

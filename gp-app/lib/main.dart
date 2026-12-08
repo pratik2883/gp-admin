@@ -2,18 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:gp_app/app/router.dart';
+import 'package:gp_app/core/monitoring/crash_reporting_service.dart';
 import 'package:gp_app/ui/styles.dart';
 import 'package:gp_app/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // ✅ Global Error Handler for terminal visibility
-  FlutterError.onError = (details) {
-    FlutterError.presentError(details);
-    debugPrint('FLUTTER ERROR: ${details.exception}');
-    debugPrint('STACK TRACE: ${details.stack}');
-  };
 
   try {
     await Firebase.initializeApp(
@@ -22,6 +16,8 @@ void main() async {
   } catch (e) {
     debugPrint('FIREBASE INIT ERROR: $e');
   }
+
+  await CrashReportingService.initialize();
 
   runApp(
     const ProviderScope(

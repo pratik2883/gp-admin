@@ -19,6 +19,10 @@ return new class extends Migration
         // the enum list).
         if (DB::getDriverName() !== 'sqlite') {
             DB::statement("ALTER TABLE referrals MODIFY status VARCHAR(50) NOT NULL DEFAULT 'sent'");
+        } else {
+            Schema::table('referrals', function (Blueprint $table) {
+                $table->string('status', 50)->default('sent')->change();
+            });
         }
 
         // 2. Add ipd_at timestamp if not exists

@@ -168,10 +168,16 @@ class SpecialistRepository {
 
     final res = await _dio.patch('/api/specialist/profile', data: payload);
     final resMap = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
-    final rawData = (resMap['profile'] as Map<String, dynamic>?) ?? (resMap['user'] as Map<String, dynamic>?) ?? resMap;
-    final data = Map<String, dynamic>.from(rawData);
+    final userData = resMap['user'] is Map<String, dynamic> ? resMap['user'] as Map<String, dynamic> : const <String, dynamic>{};
+    final profileData = resMap['profile'] is Map<String, dynamic> ? resMap['profile'] as Map<String, dynamic> : const <String, dynamic>{};
+    final data = <String, dynamic>{
+      ...profileData,
+      ...userData,
+    };
     data['role'] = (data['role'] as String?) ?? 'specialist';
-    data['id'] = (data['user_id'] as int?) ?? (data['id'] as int?) ?? 0;
+    data['id'] = (data['user_id'] as num?)?.toInt() ?? (data['id'] as num?)?.toInt() ?? 0;
+    data['name'] = (data['name'] ?? '').toString();
+    data['mobile'] = (data['mobile'] ?? '').toString();
     return User.fromJson(data);
   }
 

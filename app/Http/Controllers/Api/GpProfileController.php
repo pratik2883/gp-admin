@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Gp;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class GpProfileController extends Controller
@@ -41,15 +43,7 @@ class GpProfileController extends Controller
 
         return response()->json([
             'profile' => $profile,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'mobile' => $user->mobile,
-                'role' => $user->role,
-                'status' => $user->status,
-                'gp_status' => $gp->status,
-            ],
+            'user' => $this->userPayload($user, $gp),
             'gp' => $gp,
         ]);
     }
@@ -61,7 +55,12 @@ class GpProfileController extends Controller
 
         $data = $request->validate([
             'name' => 'nullable|string|max:190',
-            'mobile' => 'nullable|string|max:20',
+            'mobile' => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('users', 'mobile')->ignore($user->id),
+            ],
             'clinic_name' => 'nullable|string|max:190',
             'address' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:100',
@@ -115,8 +114,30 @@ class GpProfileController extends Controller
         return response()->json([
             'message' => 'GP profile updated',
             'profile' => $profile,
+            'user' => $this->userPayload($user, $gp),
             'gp' => $gp,
         ]);
+    }
+
+    private function userPayload(User $user, Gp $gp): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'mobile' => $user->mobile,
+            'role' => $user->role,
+            'status' => $user->status,
+            'gp_id' => $gp->id,
+            'gp_status' => $gp->status,
+            'registration_number' => $gp->registration_number,
+            'designation' => $gp->designation,
+            'address' => $gp->address_line,
+            'city' => $gp->city,
+            'clinic_name' => $gp->clinic_name,
+            'default_location_id' => $gp->default_location_id,
+            'default_location_name' => $gp->defaultLocation?->name,
+        ];
     }
 
     // POST /api/gp/profile/change-password

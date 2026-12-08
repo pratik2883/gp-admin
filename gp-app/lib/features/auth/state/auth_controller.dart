@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:gp_app/features/auth/data/auth_repository.dart';
 import 'package:gp_app/features/auth/models/user.dart';
 import 'package:gp_app/features/auth/state/auth_state.dart';
+import 'package:gp_app/core/monitoring/crash_reporting_service.dart';
 import 'package:gp_app/core/push/fcm_service.dart';
 import 'package:gp_app/core/storage/secure_storage.dart';
 import 'package:gp_app/features/notifications/data/notification_repository.dart';
@@ -31,6 +32,7 @@ class AuthController extends StateNotifier<AuthState> {
       final user = await _repo.fetchMe();
       debugPrint('AUTH: User fetched: ${user.name} (${user.role})');
       state = AuthState.authenticated(user);
+      CrashReportingService.setUserContext(user);
 
       // Restore saved role from disk into Riverpod
       final savedRole = await _storage.readRole();
@@ -61,6 +63,7 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       final res = await _repo.login(mobile: mobile, password: password);
       state = AuthState.authenticated(res.user);
+      CrashReportingService.setUserContext(res.user);
 
       // Persist role to disk
       final userRole = res.user.role;
@@ -98,6 +101,7 @@ class AuthController extends StateNotifier<AuthState> {
         termsAccepted: termsAccepted,
       );
       state = AuthState.authenticated(res.user);
+      CrashReportingService.setUserContext(res.user);
 
       final userRole = res.user.role;
       await _storage.saveRole(userRole);
@@ -148,6 +152,7 @@ class AuthController extends StateNotifier<AuthState> {
     await _storage.clearRole();
     _ref.read(selectedRoleProvider.notifier).state = null;
     await _repo.logout();
+    CrashReportingService.setUserContext(null);
     state = const AuthState.unauthenticated();
   }
 
@@ -155,6 +160,7 @@ class AuthController extends StateNotifier<AuthState> {
     final s = state;
     if (s is Authenticated) {
       state = AuthState.authenticated(u);
+      CrashReportingService.setUserContext(u);
     }
   }
 

@@ -736,13 +736,30 @@ class _SpProfilePageState extends ConsumerState<SpProfilePage> {
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
+                          onPressed: () => context.push('/notification-preferences'),
+                          icon: const Icon(Icons.notifications_none_rounded),
+                          label: const Text('Notification Preferences'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/change-password'),
+                          icon: const Icon(Icons.lock_outline_rounded),
+                          label: const Text('Change Password'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
                           onPressed: () => context.push('/support'),
                           icon: const Icon(Icons.support_agent_rounded),
                           label: const Text('Support Tickets'),
                         ),
                         const SizedBox(height: 16),
                         TextButton(
-                          onPressed: () => ref.read(authStateProvider.notifier).logout(),
+                          onPressed: () async {
+                            await ref.read(authStateProvider.notifier).logout();
+                            if (context.mounted) {
+                              context.go('/role');
+                            }
+                          },
                           child: Text('Log Out', style: AppStyles.bodyMedium.copyWith(color: AppColors.statusError, fontWeight: FontWeight.bold)),
                         ),
                       ],

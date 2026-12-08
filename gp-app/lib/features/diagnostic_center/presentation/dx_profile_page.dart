@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:gp_app/app/providers.dart';
+import 'package:gp_app/core/http/dio_client.dart';
 import 'package:gp_app/ui/styles.dart';
 import 'package:gp_app/ui/widgets/app_card.dart';
 import 'package:gp_app/ui/widgets/app_hero_header.dart';
@@ -301,9 +302,11 @@ class _DxProfilePageState extends ConsumerState<DxProfilePage> {
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated')));
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to update')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(extractApiErrorMessage(e, fallback: 'Failed to update'))),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -511,9 +514,31 @@ class _DxProfilePageState extends ConsumerState<DxProfilePage> {
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
+                          onPressed: () => context.push('/notification-preferences'),
+                          icon: const Icon(Icons.notifications_none_rounded),
+                          label: const Text('Notification Preferences'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/change-password'),
+                          icon: const Icon(Icons.lock_outline_rounded),
+                          label: const Text('Change Password'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
                           onPressed: () => context.push('/support'),
                           icon: const Icon(Icons.support_agent_rounded),
                           label: const Text('Support Tickets'),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: () async {
+                            await ref.read(authStateProvider.notifier).logout();
+                            if (context.mounted) {
+                              context.go('/role');
+                            }
+                          },
+                          child: Text('Log Out', style: AppStyles.bodyMedium.copyWith(color: AppColors.statusError, fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ),

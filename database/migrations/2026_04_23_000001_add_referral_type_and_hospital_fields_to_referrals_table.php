@@ -27,6 +27,7 @@ return new class extends Migration
                 if (! Schema::hasColumn('referrals', 'department')) {
                     $table->string('department')->nullable();
                 }
+                $table->unsignedBigInteger('specialist_id')->nullable()->change();
             });
 
             return;
