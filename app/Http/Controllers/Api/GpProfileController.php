@@ -146,8 +146,8 @@ class GpProfileController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'current_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
+            'current_password' => ['required', 'string', 'max:128'],
+            'new_password' => ['required', 'string', 'max:128', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
 
         if (! Hash::check($data['current_password'], (string) $user->password)) {

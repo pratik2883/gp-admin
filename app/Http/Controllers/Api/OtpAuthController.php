@@ -87,7 +87,7 @@ class OtpAuthController extends Controller
         $request->validate([
             'mobile' => ['required', 'string'],
             'otp' => ['required', 'digits_between:4,6'],
-            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->letters()->numbers()],
         ]);
 
         $mobile = $this->canonicalize((string) $request->mobile);

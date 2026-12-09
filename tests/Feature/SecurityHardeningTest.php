@@ -390,4 +390,24 @@ class SecurityHardeningTest extends TestCase
         $this->assertTrue($gp->delete());
         $this->assertDatabaseMissing('users', ['id' => $gp->id]);
     }
+
+    public function test_overly_long_passwords_are_rejected_to_prevent_bcrypt_dos(): void
+    {
+        $hugePassword = str_repeat('Ab1', 100); // 300 chars (> 128)
+
+        $this->postJson('/api/login', [
+            'mobile' => '9899990001',
+            'password' => $hugePassword,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+
+        $this->postJson('/api/auth/register', [
+            'name' => 'Long Pass User',
+            'mobile' => '9899990002',
+            'password' => $hugePassword,
+            'role' => 'gp',
+            'terms_accepted' => true,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+    }
 }

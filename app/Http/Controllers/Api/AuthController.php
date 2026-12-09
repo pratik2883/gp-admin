@@ -222,7 +222,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:190',
             'email' => 'nullable|email|max:190|unique:users,email',
             'mobile' => 'required|string|max:20|unique:users,mobile',
-            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->letters()->numbers()],
             'role' => ['required', Rule::in(['gp', 'specialist', 'hospital_admin'])],
             'clinic_name' => 'nullable|string|max:190',
             'address_line' => 'nullable|string|max:255',
@@ -325,7 +325,7 @@ class AuthController extends Controller
             'email' => 'nullable|email|max:190|unique:users,email',
             'mobile' => 'required|string|max:20|unique:users,mobile',
             'whatsapp_number' => 'nullable|string|max:20',
-            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->letters()->numbers()],
             'role_subtype' => ['required', Rule::in(['specialist', 'hospital'])],
             'subscription_plan_id' => [$paymentsEnabled ? 'required' : 'nullable', 'integer'],
             'specialty_code' => 'nullable|string|max:120',
@@ -532,8 +532,8 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'mobile' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'mobile' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'string', 'max:128'],
         ]);
 
         // Keyed by mobile + IP: the generic `throttle:api` limiter allows 120

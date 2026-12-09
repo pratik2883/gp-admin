@@ -710,8 +710,8 @@ class MrController extends Controller
     public function changePassword(Request $request)
     {
         $request->validate([
-            'current_password' => 'required',
-            'new_password' => ['required', 'string', Password::min(8)->letters()->numbers()],
+            'current_password' => ['required', 'string', 'max:128'],
+            'new_password' => ['required', 'string', 'max:128', Password::min(8)->letters()->numbers()],
         ]);
 
         $user = $request->user();
