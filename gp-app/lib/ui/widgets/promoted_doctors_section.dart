@@ -17,7 +17,19 @@ class PromotedDoctorsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final flagsAsync = ref.watch(publicFeatureFlagsProvider);
+    final isEnabled = flagsAsync.maybeWhen(
+      data: (flags) => flags['show_recommended_specialists'] != false,
+      orElse: () => true,
+    );
+    if (!isEnabled) {
+      return const SizedBox.shrink();
+    }
+
     final asyncSpecialists = ref.watch(recommendedSpecialistsProvider);
+    if (asyncSpecialists.hasValue && (asyncSpecialists.value?.isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

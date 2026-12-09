@@ -22,6 +22,8 @@ class GeneralSettings extends Settings
 
     public bool $allow_profile_certificates_for_specialists = false;
 
+    public bool $show_recommended_specialists = true;
+
     public bool $enable_google_address_autocomplete = false;
 
     public ?string $google_places_api_key_android = null;

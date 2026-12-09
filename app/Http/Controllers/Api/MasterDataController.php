@@ -141,6 +141,7 @@ class MasterDataController extends Controller
         return response()->json([
             'allow_profile_videos_for_specialists' => (bool) $settings->allow_profile_videos_for_specialists,
             'allow_profile_certificates_for_specialists' => (bool) $settings->allow_profile_certificates_for_specialists,
+            'show_recommended_specialists' => (bool) ($settings->show_recommended_specialists ?? true),
             'enable_google_address_autocomplete' => $addressAutocompleteEnabled,
             'google_places_api_key' => $addressAutocompleteEnabled ? $addressApiKey : null,
             'google_places_country_code' => strtoupper((string) ($settings->google_places_country_code ?: 'IN')),

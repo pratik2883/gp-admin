@@ -40,6 +40,7 @@ class GeneralSettingsPage extends Page implements HasForms
             'allowed_file_types' => $store->allowed_file_types,
             'allow_profile_videos_for_specialists' => $store->allow_profile_videos_for_specialists,
             'allow_profile_certificates_for_specialists' => $store->allow_profile_certificates_for_specialists,
+            'show_recommended_specialists' => $store->show_recommended_specialists,
             'enable_google_address_autocomplete' => $store->enable_google_address_autocomplete,
             'google_places_api_key_android' => $store->google_places_api_key_android,
             'google_places_api_key_ios' => $store->google_places_api_key_ios,
@@ -112,6 +113,13 @@ class GeneralSettingsPage extends Page implements HasForms
                             ->label('Allow profile certificates for specialists'),
                     ])
                     ->columns(2),
+
+                Section::make('GP Dashboard Visibility')
+                    ->schema([
+                        Forms\Components\Toggle::make('show_recommended_specialists')
+                            ->label('Show Recommended Doctors section in GP App')
+                            ->helperText('Turn OFF to hide the Recommended Doctors section on the GP Dashboard.'),
+                    ]),
 
                 Section::make('Address Autocomplete')
                     ->schema([

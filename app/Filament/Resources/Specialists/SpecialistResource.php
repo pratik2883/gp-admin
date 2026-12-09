@@ -22,6 +22,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -106,6 +107,7 @@ class SpecialistResource extends Resource
                                 ->all();
                         })
                         ->searchable()
+                        ->live()
                         ->optionsLimit(50),
                     Select::make('additional_specialty_ids')
                         ->label('Additional Specialties')
@@ -200,6 +202,7 @@ class SpecialistResource extends Resource
                         ->label('Area')
                         ->relationship('location', 'name')
                         ->searchable()
+                        ->live()
                         ->optionsLimit(50),
                 ])
                 ->columns(2),
@@ -269,7 +272,58 @@ class SpecialistResource extends Resource
             Section::make('Recommendations')
                 ->schema([
                     Toggle::make('is_premium')
-                        ->label('Premium (Paid)'),
+                        ->label('Recommended / Premium (1 per Area + Specialty)')
+                        ->live()
+                        ->disabled(function (callable $get, ?Specialist $record): bool {
+                            $locationId = $get('location_id') ? (int) $get('location_id') : $record?->location_id;
+                            $specialtyId = $get('specialty_id') ? (int) $get('specialty_id') : $record?->specialty_id;
+                            if (! $locationId || ! $specialtyId) {
+                                return true;
+                            }
+                            if ($get('is_premium') === true) {
+                                return false;
+                            }
+
+                            return self::findConflictingRecommendedSpecialist($locationId, $specialtyId, $record?->id) !== null;
+                        })
+                        ->helperText(function (callable $get, ?Specialist $record): string {
+                            $locationId = $get('location_id') ? (int) $get('location_id') : $record?->location_id;
+                            $specialtyId = $get('specialty_id') ? (int) $get('specialty_id') : $record?->specialty_id;
+                            if (! $locationId || ! $specialtyId) {
+                                return 'Select both Area and Primary Specialty first to enable Recommended status.';
+                            }
+                            $conflict = self::findConflictingRecommendedSpecialist($locationId, $specialtyId, $record?->id);
+                            if ($conflict) {
+                                $name = $conflict->user?->name ?? 'Unknown Doctor';
+                                $mobile = $conflict->user?->mobile ?? 'N/A';
+                                $area = $conflict->location?->name ?? 'this area';
+                                $spec = $conflict->specialty?->plain_label ?: ($conflict->specialty?->name ?? 'this specialty');
+
+                                return "⚠️ Already set for {$area} ({$spec}): {$name} ({$mobile}). Turn off their toggle first to assign here.";
+                            }
+
+                            return 'Only 1 doctor can be Recommended per Area + Specialty.';
+                        })
+                        ->rule(function (callable $get, ?Specialist $record) {
+                            return function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                                if (! $value) {
+                                    return;
+                                }
+                                $locationId = $get('location_id') ? (int) $get('location_id') : $record?->location_id;
+                                $specialtyId = $get('specialty_id') ? (int) $get('specialty_id') : $record?->specialty_id;
+                                if (! $locationId || ! $specialtyId) {
+                                    $fail('Select both Area and Primary Specialty before enabling Recommended.');
+
+                                    return;
+                                }
+                                $conflict = self::findConflictingRecommendedSpecialist($locationId, $specialtyId, $record?->id);
+                                if ($conflict) {
+                                    $name = $conflict->user?->name ?? 'Unknown Doctor';
+                                    $mobile = $conflict->user?->mobile ?? 'N/A';
+                                    $fail("Already assigned to {$name} ({$mobile}) for this Area & Specialty.");
+                                }
+                            };
+                        }),
                     TextInput::make('priority_order')
                         ->label('Priority Order')
                         ->numeric()
@@ -437,6 +491,53 @@ class SpecialistResource extends Resource
 
                         $record->update($data);
                     }),
+                Action::make('toggle_recommended')
+                    ->label(fn (Specialist $s) => $s->is_premium ? 'Unset Recommended' : 'Set Recommended')
+                    ->icon(fn (Specialist $s) => $s->is_premium ? 'heroicon-o-star' : 'heroicon-s-star')
+                    ->color(fn (Specialist $s) => $s->is_premium ? 'gray' : 'warning')
+                    ->action(function (Specialist $s): void {
+                        if ($s->is_premium) {
+                            $s->update(['is_premium' => false]);
+                            Notification::make()
+                                ->title('Removed from Recommended')
+                                ->success()
+                                ->send();
+
+                            return;
+                        }
+
+                        if (! $s->location_id || ! $s->specialty_id) {
+                            Notification::make()
+                                ->title('Area & Specialty required')
+                                ->body('Please set both Area and Specialty for this doctor first.')
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        $conflict = self::findConflictingRecommendedSpecialist($s->location_id, $s->specialty_id, $s->id);
+                        if ($conflict) {
+                            $name = $conflict->user?->name ?? 'Unknown Doctor';
+                            $mobile = $conflict->user?->mobile ?? 'N/A';
+                            $area = $conflict->location?->name ?? 'this area';
+                            $spec = $conflict->specialty?->plain_label ?: ($conflict->specialty?->name ?? 'this specialty');
+                            Notification::make()
+                                ->title('Recommended slot already taken')
+                                ->body("Already set for {$area} ({$spec}): {$name} ({$mobile}). Turn off their toggle first.")
+                                ->warning()
+                                ->persistent()
+                                ->send();
+
+                            return;
+                        }
+
+                        $s->update(['is_premium' => true]);
+                        Notification::make()
+                            ->title('Marked as Recommended')
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('activate')
                     ->label('Activate')
                     ->icon('heroicon-o-check-circle')
@@ -458,6 +559,21 @@ class SpecialistResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function findConflictingRecommendedSpecialist(?int $locationId, ?int $specialtyId, ?int $ignoreId = null): ?Specialist
+    {
+        if (! $locationId || ! $specialtyId) {
+            return null;
+        }
+
+        return Specialist::query()
+            ->with(['user', 'location', 'specialty'])
+            ->where('location_id', $locationId)
+            ->where('specialty_id', $specialtyId)
+            ->where('is_premium', true)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->first();
     }
 
     public static function getPages(): array

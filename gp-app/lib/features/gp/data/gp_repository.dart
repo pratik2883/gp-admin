@@ -69,6 +69,9 @@ class GpRepository {
       if (map['is_premium'] == 0) map['is_premium'] = false;
       if (map['is_super_specialist'] == 1) map['is_super_specialist'] = true;
       if (map['is_super_specialist'] == 0) map['is_super_specialist'] = false;
+      map['name'] = (map['name'] ?? '').toString();
+      map['speciality'] = (map['speciality'] ?? '').toString();
+      map['area_name'] = (map['area_name'] ?? '').toString();
       return RecommendedSpecialist.fromJson(map);
     }).toList();
   }
@@ -309,6 +312,9 @@ class GpRepository {
       map['location_id'] = map['location_id'] ?? locationId;
       map['category_code'] = map['category_code'] ?? specialtyId.toString();
       map['match_type'] = map['match_type'] ?? 'category';
+      map['name'] = (map['name'] ?? '').toString();
+      map['speciality'] = (map['speciality'] ?? '').toString();
+      map['area_name'] = (map['area_name'] ?? '').toString();
       return RecommendedSpecialist.fromJson(map);
     }).toList();
   }

@@ -95,12 +95,15 @@ class _GpSpecialistListingPageState extends ConsumerState<GpSpecialistListingPag
                          (s.hospitalName?.toLowerCase().contains(query) ?? false);
                 }).toList();
 
-                // Business Rule: Premium specialists always appear first
-                filtered.sort((a, b) {
-                  if (a.isPremium && !b.isPremium) return -1;
-                  if (!a.isPremium && b.isPremium) return 1;
-                  return 0;
-                });
+                // Preserve backend area+priority order for recommended listing;
+                // only re-sort by isPremium when viewing a specific specialty filter.
+                if (hasFilter) {
+                  filtered.sort((a, b) {
+                    if (a.isPremium && !b.isPremium) return -1;
+                    if (!a.isPremium && b.isPremium) return 1;
+                    return 0;
+                  });
+                }
 
                 if (filtered.isEmpty) {
                   return const Center(

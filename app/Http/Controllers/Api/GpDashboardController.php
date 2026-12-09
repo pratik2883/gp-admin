@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Referral;
 use App\Models\Specialist;
 use App\Models\Specialty;
+use App\Settings\GeneralSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,15 @@ class GpDashboardController extends Controller
             return response()->json([
                 'message' => 'GP profile not approved yet',
             ], 403);
+        }
+
+        $showRecommended = (bool) (app(GeneralSettings::class)->show_recommended_specialists ?? true);
+        if (! $showRecommended) {
+            return response()->json([
+                'enabled' => false,
+                'gp_default_area_id' => $gp->default_location_id,
+                'recommended_specialists' => [],
+            ]);
         }
 
         $base = Referral::query()->where('gp_id', $gp->id);
@@ -77,6 +87,15 @@ class GpDashboardController extends Controller
             ], 403);
         }
 
+        $showRecommended = (bool) (app(GeneralSettings::class)->show_recommended_specialists ?? true);
+        if (! $showRecommended) {
+            return response()->json([
+                'enabled' => false,
+                'gp_default_area_id' => $gp->default_location_id,
+                'recommended_specialists' => [],
+            ]);
+        }
+
         $perPage = (int) $request->query('per_page', 20);
         $perPage = max(1, min(100, $perPage));
 
@@ -91,6 +110,10 @@ class GpDashboardController extends Controller
             $query = Specialist::query()
             ->join('users', 'users.id', '=', 'specialists.user_id')
             ->where('specialists.is_active', true)
+            ->where('users.status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('users.role_subtype')->orWhere('users.role_subtype', 'specialist');
+            })
             ->select(['specialists.*']);
 
             if (! $locationId) {
@@ -170,13 +193,6 @@ SQL;
             $specialists = $build(null);
         }
 
-        $specialists->load([
-            'user',
-            'location',
-            'specialty',
-            'hospitals' => fn ($q) => $q->orderByPivot('created_at'),
-        ]);
-
         $items = $specialists->map(function (Specialist $specialist) {
             $categoryCode = $specialist->is_premium ? 'premium' : ($specialist->specialty?->code ?: $specialist->primary_specialization);
             $primaryHospital = $specialist->hospitals->first();
@@ -185,9 +201,9 @@ SQL;
             return [
                 'id' => $specialist->id,
                 'specialist_id' => $specialist->id,
-                'name' => $specialist->user?->name,
+                'name' => $specialist->user?->name ?? '',
                 'profile_photo' => $specialist->profilePhotoUrl(),
-                'speciality' => $specialtyLabel,
+                'speciality' => $specialtyLabel ?? '',
                 'hospital_name' => $specialist->hospital_name ?: $primaryHospital?->name,
                 'clinic_address' => $specialist->clinic_address,
                 'clinic_timings' => $specialist->clinic_timings,
@@ -204,7 +220,7 @@ SQL;
                     'teleconsult' => (bool) $specialist->consultation_teleconsult,
                 ],
                 'location_id' => $specialist->location_id,
-                'area_name' => $specialist->location?->name,
+                'area_name' => $specialist->location?->name ?? '',
                 'is_premium' => (bool) $specialist->is_premium,
                 'category_code' => $categoryCode,
                 'match_type' => $specialist->match_type,
@@ -218,6 +234,7 @@ SQL;
         })->values();
 
         return response()->json([
+            'enabled' => true,
             'gp_default_area_id' => $gpDefaultAreaId,
             'recommended_specialists' => $items,
         ]);
@@ -235,6 +252,15 @@ SQL;
             return response()->json([
                 'message' => 'GP profile not approved yet',
             ], 403);
+        }
+
+        $showRecommended = (bool) (app(GeneralSettings::class)->show_recommended_specialists ?? true);
+        if (! $showRecommended) {
+            return response()->json([
+                'enabled' => false,
+                'gp_default_area_id' => $gp->default_location_id,
+                'recommended_specialists' => [],
+            ]);
         }
 
         $locationId = $request->query('location_id') ? (int) $request->query('location_id') : null;
